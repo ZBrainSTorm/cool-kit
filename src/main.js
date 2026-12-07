@@ -16,7 +16,8 @@ function createWindow() {
     minHeight: 560,
     backgroundColor: '#F6F6F3',
     autoHideMenuBar: true,
-    title: 'Cool Kit',
+    title: 'Cool Kit by Clickable',
+    icon: path.join(__dirname, 'renderer', 'brand', 'app-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

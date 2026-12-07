@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
-<title>Cool Kit</title>
+<title>Cool Kit by Clickable</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav>
-  <div class="brand"><span class="dot"></span>Cool Kit</div>
+  <div class="brand"><img src="brand/clickable-logo.png" alt="Clickable"><div class="kit">Cool Kit</div><div class="sub">The Clickable toolkit for editors</div></div>
   <button class="tab active" data-tab="presubmit">Pre-submit check</button>
   <button class="tab" data-tab="balance">Audio balance</button>
   <button class="tab soon" disabled>VO cleaner <small>coming later</small></button>
   <button class="tab soon" disabled>Clip finder <small>coming later</small></button>
-  <div class="foot" id="version"></div>
+  <div class="foot"><div>Made for the Clickable editing team</div><div id="version"></div></div>
 </nav>
 <main>
   <div id="update" class="update" hidden>A new version is ready. It installs when you close Cool Kit.</div>
 
   <section id="presubmit" class="page">
-    <h1>Pre-submit check</h1>
-    <p class="lead">Drop your exported video here before you send it for review.</p>
+    <header class="band"><h1>Pre-submit check</h1>
+    <p class="lead">Drop your exported video here before you send it for review.</p></header>
     <div class="drop" data-slot="video"><strong>Drop the video here</strong><span>or click to pick it</span><em></em></div>
     <div class="row">
       <label>Size <select id="size"><option value="1920x1080">1920 x 1080</option><option value="3840x2160">3840 x 2160</option><option value="1080x1920">1080 x 1920 (Shorts)</option></select></label>
@@ -31,8 +31,8 @@
   </section>
 
   <section id="balance" class="page" hidden>
-    <h1>Audio balance</h1>
-    <p class="lead">Add the finished mix to check loudness. Add the voice, music and clips as separate audio files to find where the voice gets drowned. Export them all from the same start to the same end.</p>
+    <header class="band"><h1>Audio balance</h1>
+    <p class="lead">Add the finished mix to check loudness. Add the voice, music and clips as separate audio files to find where the voice gets drowned. Export them all from the same start to the same end.</p></header>
     <div class="grid">
       <div class="drop small" data-slot="mix"><strong>Full mix</strong><span>video or audio</span><em></em></div>
       <div class="drop small" data-slot="voice"><strong>Voice only</strong><span>optional</span><em></em></div>
