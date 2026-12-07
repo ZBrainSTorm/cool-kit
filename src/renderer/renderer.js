@@ -1,0 +1,107 @@
+'use strict';
+const api = window.coolkit;
+const $ = (s) => document.querySelector(s);
+const slots = {}; // slot name -> file path
+const BADGE = { ok: 'OK', warn: 'LOOK', fail: 'FIX', info: 'NOTE' };
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text; // always text, never HTML
+  return n;
+}
+
+function baseName(p) { return p.split(/[\\/]/).pop(); }
+
+function refresh() {
+  document.querySelectorAll('.drop').forEach((d) => {
+    const p = slots[d.dataset.slot];
+    d.classList.toggle('has', Boolean(p));
+    d.querySelector('em').textContent = p ? baseName(p) : '';
+  });
+  $('#runPresubmit').disabled = !slots.video;
+  $('#runBalance').disabled = !(slots.mix || (slots.voice && (slots.music || slots.clips)));
+}
+
+document.querySelectorAll('.drop').forEach((d) => {
+  const slot = d.dataset.slot;
+  d.addEventListener('click', async () => { const p = await api.pickFile(); if (p) { slots[slot] = p; refresh(); } });
+  d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); });
+  d.addEventListener('dragleave', () => d.classList.remove('over'));
+  d.addEventListener('drop', (e) => {
+    e.preventDefault(); d.classList.remove('over');
+    const file = e.dataTransfer.files[0];
+    if (file) { slots[slot] = api.pathOf(file); refresh(); }
+  });
+});
+// A file dropped outside a box must not make the window navigate to it.
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
+document.querySelectorAll('.tab:not(.soon)').forEach((t) => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+    document.querySelectorAll('.page').forEach((p) => { p.hidden = p.id !== t.dataset.tab; });
+  });
+});
+
+let current = null; // the output box being written to
+api.onStep((text) => { if (current) { current.replaceChildren(el('div', 'working', `${text}...`)); } });
+api.onUpdateReady(() => { $('#update').hidden = false; });
+
+function show(box, res) {
+  box.replaceChildren();
+  if (!res.ok) {
+    if (res.stopped) return;
+    const e = el('div', 'error', res.error);
+    if (res.technical) e.append(el('small', '', res.technical));
+    box.append(e);
+    return;
+  }
+  const r = res.report;
+  const head = el('div', `headline ${r.result}`, r.headline);
+  const bits = [];
+  if (r.length) bits.push(`Length ${r.length}`);
+  if (r.loudness && r.loudness.integrated !== null && r.loudness.integrated > -70) bits.push(`Loudness ${Math.round(r.loudness.integrated * 10) / 10} LUFS`);
+  if (bits.length) head.append(el('small', '', bits.join(' · ')));
+  box.append(head);
+  const order = { fail: 0, warn: 1, info: 2, ok: 3 };
+  const list = r.findings.slice().sort((a, b) => order[a.level] - order[b.level]);
+  for (const f of list) {
+    const item = el('div', 'item');
+    item.append(el('span', `badge ${f.level}`, BADGE[f.level]));
+    const body = el('div');
+    body.append(el('b', '', f.title));
+    if (f.detail) body.append(el('p', '', f.detail));
+    item.append(body);
+    box.append(item);
+  }
+}
+
+async function runInto(box, button, job) {
+  current = box;
+  button.disabled = true;
+  box.replaceChildren(el('div', 'working', 'Starting...'));
+  const res = await job();
+  current = null;
+  show(box, res);
+  refresh();
+}
+
+$('#runPresubmit').addEventListener('click', () => {
+  const [w, h] = $('#size').value.split('x').map(Number);
+  const fpsText = $('#fps').value;
+  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText) };
+  runInto($('#outPresubmit'), $('#runPresubmit'), () => api.presubmit(slots.video, options));
+});
+$('#runBalance').addEventListener('click', () => {
+  runInto($('#outBalance'), $('#runBalance'), () => api.balance({ mix: slots.mix, voice: slots.voice, music: slots.music, clips: slots.clips }));
+});
+$('#clearBalance').addEventListener('click', () => {
+  for (const k of ['mix', 'voice', 'music', 'clips']) delete slots[k];
+  $('#outBalance').replaceChildren();
+  refresh();
+});
+
+api.version().then((v) => { $('#version').textContent = `Version ${v}`; });
+refresh();

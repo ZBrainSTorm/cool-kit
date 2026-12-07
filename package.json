@@ -35,11 +35,16 @@
       "node_modules/ffmpeg-static/**",
       "node_modules/ffprobe-static/**"
     ],
-    "win": { "target": "nsis" },
+    "win": {
+      "target": "nsis"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
       "artifactName": "Cool-Kit-Setup-${version}.${ext}"
     }
+  },
+  "coolKit": {
+    "updateUrl": ""
   }
 }

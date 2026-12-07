@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Cool Kit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <div class="brand"><span class="dot"></span>Cool Kit</div>
+  <button class="tab active" data-tab="presubmit">Pre-submit check</button>
+  <button class="tab" data-tab="balance">Audio balance</button>
+  <button class="tab soon" disabled>VO cleaner <small>coming later</small></button>
+  <button class="tab soon" disabled>Clip finder <small>coming later</small></button>
+  <div class="foot" id="version"></div>
+</nav>
+<main>
+  <div id="update" class="update" hidden>A new version is ready. It installs when you close Cool Kit.</div>
+
+  <section id="presubmit" class="page">
+    <h1>Pre-submit check</h1>
+    <p class="lead">Drop your exported video here before you send it for review.</p>
+    <div class="drop" data-slot="video"><strong>Drop the video here</strong><span>or click to pick it</span><em></em></div>
+    <div class="row">
+      <label>Size <select id="size"><option value="1920x1080">1920 x 1080</option><option value="3840x2160">3840 x 2160</option><option value="1080x1920">1080 x 1920 (Shorts)</option></select></label>
+      <label>Frame rate <select id="fps"><option value="30">30</option><option value="29.97">29.97</option><option value="25">25</option><option value="24">24</option><option value="23.976">23.976</option><option value="60">60</option><option value="any">Don't check</option></select></label>
+      <button class="go" id="runPresubmit" disabled>Check it</button>
+    </div>
+    <div class="out" id="outPresubmit"></div>
+  </section>
+
+  <section id="balance" class="page" hidden>
+    <h1>Audio balance</h1>
+    <p class="lead">Add the finished mix to check loudness. Add the voice, music and clips as separate audio files to find where the voice gets drowned. Export them all from the same start to the same end.</p>
+    <div class="grid">
+      <div class="drop small" data-slot="mix"><strong>Full mix</strong><span>video or audio</span><em></em></div>
+      <div class="drop small" data-slot="voice"><strong>Voice only</strong><span>optional</span><em></em></div>
+      <div class="drop small" data-slot="music"><strong>Music only</strong><span>optional</span><em></em></div>
+      <div class="drop small" data-slot="clips"><strong>Clips only</strong><span>optional</span><em></em></div>
+    </div>
+    <div class="row"><button class="go" id="runBalance" disabled>Check it</button><button class="plain" id="clearBalance">Clear</button></div>
+    <div class="out" id="outBalance"></div>
+  </section>
+</main>
+<script src="renderer.js"></script>
+</body>
+</html>
