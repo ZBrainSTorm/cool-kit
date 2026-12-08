@@ -11,7 +11,7 @@
   <div class="brand"><img src="brand/clickable-logo.png" alt="Clickable"><div class="kit">Cool Kit</div><div class="sub">The Clickable toolkit for editors</div></div>
   <button class="tab active" data-tab="presubmit">Pre-submit check</button>
   <button class="tab" data-tab="balance">Audio balance</button>
-  <button class="tab soon" disabled>VO cleaner <small>coming later</small></button>
+  <button class="tab" data-tab="cleaner">VO cleaner</button>
   <button class="tab soon" disabled>Clip finder <small>coming later</small></button>
   <div class="foot"><div>Made for the Clickable editing team</div><div id="version"></div></div>
 </nav>
@@ -41,6 +41,18 @@
     </div>
     <div class="row"><button class="go" id="runBalance" disabled>Check it</button><button class="plain" id="clearBalance">Clear</button></div>
     <div class="out" id="outBalance"></div>
+  </section>
+
+  <section id="cleaner" class="page" hidden>
+    <header class="band"><h1>VO cleaner</h1>
+    <p class="lead">Drop the voice over in. Cool Kit shortens the long gaps and takes out the breaths. It never cuts into speech, and your original file is not changed.</p></header>
+    <div class="drop" data-slot="vo"><strong>Drop the voice over here</strong><span>or click to pick it</span><em></em></div>
+    <div class="row">
+      <label>How tight <select id="strength"><option value="light">Light: keeps natural pauses</option><option value="normal" selected>Normal</option><option value="tight">Tight: fast pace</option></select></label>
+      <button class="go" id="runCleaner" disabled>Clean it</button>
+      <button class="plain" id="showCleaned" hidden>Show the cleaned file</button>
+    </div>
+    <div class="out" id="outCleaner"></div>
   </section>
 </main>
 <script src="renderer.js"></script>

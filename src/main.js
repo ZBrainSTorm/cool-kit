@@ -1,8 +1,9 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('node:path');
 const { presubmitCheck } = require('./engine/presubmit');
 const { balanceCheck } = require('./engine/balance');
+const { cleanVoice } = require('./engine/cleaner');
 const pkg = require('../package.json');
 
 let win = null;
@@ -47,6 +48,7 @@ async function guarded(job) {
     return { ok: true, report: await job(mine.signal, onStep) };
   } catch (e) {
     if (mine.signal.aborted) return { ok: false, stopped: true };
+    if (e.plain) return { ok: false, error: e.plain };
     return { ok: false, error: 'Cool Kit could not read that file. Is it a finished video or audio file?', technical: String(e.message || e).slice(0, 300) };
   } finally {
     if (running === mine) running = null;
@@ -71,6 +73,20 @@ ipcMain.handle('balance', (_e, files) => {
   if (!picked.mix && !picked.voice) return { ok: false, error: 'Add the full mix, or the voice with the music or clips.' };
   return guarded((signal, onStep) => balanceCheck(picked, {}, { signal, onStep }));
 });
+
+const cleaned = new Set(); // files this run of the app made; only these can be shown
+ipcMain.handle('clean', (_e, file, strength) => {
+  const f = text(file);
+  if (!f) return { ok: false, error: 'Pick a voice over first.' };
+  const s = ['light', 'normal', 'tight'].includes(strength) ? strength : 'normal';
+  return guarded(async (signal, onStep) => {
+    const r = await cleanVoice(f, { strength: s }, { signal, onStep });
+    if (!r.ok) { const e = new Error(r.error); e.plain = r.error; throw e; }
+    cleaned.add(r.output);
+    return r;
+  });
+});
+ipcMain.handle('show-file', (_e, file) => { if (cleaned.has(file)) shell.showItemInFolder(file); });
 
 ipcMain.handle('stop', () => { if (running) running.abort(); });
 ipcMain.handle('version', () => app.getVersion());

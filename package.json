@@ -1,21 +1,22 @@
 {
   "name": "cool-kit",
   "productName": "Cool Kit",
-  "version": "0.1.0",
-  "description": "Cool Kit: the CLICK Toolkit for editors. Checks a video before you submit it and checks the audio balance.",
+  "version": "0.2.0",
+  "description": "Cool Kit: the CLICK Toolkit for editors. Checks a video before you submit it, checks the audio balance and cleans a voice over.",
   "author": "Clickable",
   "private": true,
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/engine.test.js",
+    "test": "node --test test/engine.test.js test/cleaner.test.js",
     "check": "node src/cli.js",
     "dist": "electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.3.9",
     "ffmpeg-static": "^5.2.0",
-    "ffprobe-static": "^3.1.0"
+    "ffprobe-static": "^3.1.0",
+    "onnxruntime-node": "^1.20.1"
   },
   "devDependencies": {
     "electron": "^33.2.1",
@@ -26,14 +27,21 @@
     "productName": "Cool Kit",
     "files": [
       "src/**/*",
+      "models/**/*",
       "package.json",
       "!node_modules/ffprobe-static/bin/darwin/**",
       "!node_modules/ffprobe-static/bin/linux/**",
-      "!node_modules/ffprobe-static/bin/win32/ia32/**"
+      "!node_modules/ffprobe-static/bin/win32/ia32/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/linux/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
     ],
     "asarUnpack": [
       "node_modules/ffmpeg-static/**",
-      "node_modules/ffprobe-static/**"
+      "node_modules/ffprobe-static/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/onnxruntime-common/**",
+      "models/**"
     ],
     "win": {
       "target": "nsis"

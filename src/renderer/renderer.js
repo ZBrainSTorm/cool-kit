@@ -20,6 +20,7 @@ function refresh() {
     d.querySelector('em').textContent = p ? baseName(p) : '';
   });
   $('#runPresubmit').disabled = !slots.video;
+  $('#runCleaner').disabled = !slots.vo;
   $('#runBalance').disabled = !(slots.mix || (slots.voice && (slots.music || slots.clips)));
 }
 
@@ -61,7 +62,7 @@ function show(box, res) {
   const r = res.report;
   const head = el('div', `headline ${r.result}`, r.headline);
   const bits = [];
-  if (r.length) bits.push(`Length ${r.length}`);
+  if (typeof r.length === 'string') bits.push(`Length ${r.length}`);
   if (r.loudness && r.loudness.integrated !== null && r.loudness.integrated > -70) bits.push(`Loudness ${Math.round(r.loudness.integrated * 10) / 10} LUFS`);
   if (bits.length) head.append(el('small', '', bits.join(' · ')));
   box.append(head);
@@ -102,6 +103,19 @@ $('#clearBalance').addEventListener('click', () => {
   $('#outBalance').replaceChildren();
   refresh();
 });
+
+let cleanedFile = null;
+$('#runCleaner').addEventListener('click', async () => {
+  $('#showCleaned').hidden = true;
+  cleanedFile = null;
+  await runInto($('#outCleaner'), $('#runCleaner'), async () => {
+    const res = await api.clean(slots.vo, $('#strength').value);
+    if (res.ok) cleanedFile = res.report.output;
+    return res;
+  });
+  $('#showCleaned').hidden = !cleanedFile;
+});
+$('#showCleaned').addEventListener('click', () => { if (cleanedFile) api.showFile(cleanedFile); });
 
 api.version().then((v) => { $('#version').textContent = `Version ${v}`; });
 refresh();
