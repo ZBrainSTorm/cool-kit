@@ -51,3 +51,15 @@ button.plain { font: inherit; font-weight: 600; background: #fff; border: 1px so
 .error small { display: block; color: var(--soft); margin-top: 4px; word-break: break-all; }
 .update { background: #fff8d6; border-bottom: 1px solid var(--yellow); padding: 8px 34px; font-weight: 600; }
 @media (max-width: 880px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+.paths { margin-top: 16px; display: grid; gap: 6px; }
+.paths > div { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 8px 14px; }
+.paths span { color: var(--soft); font-size: 12px; font-weight: 600; width: 170px; flex-shrink: 0; }
+.paths b { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; word-break: break-all; }
+.paths button.plain, .item button.plain { padding: 5px 12px; font-size: 12px; }
+button.plain:disabled { color: #9aa1a9; cursor: default; }
+.tip { background: #fff8d6; border: 1px solid var(--yellow); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+.item.link { align-items: center; }
+.item.link > div { flex: 1; min-width: 0; } .item.link p { word-break: break-word; }
+.item.link .acts { flex: 0 0 auto; display: flex; gap: 6px; }
+.item.link .badge { width: 74px; }
+.item.link input { width: 18px; height: 18px; accent-color: var(--blue-deep); flex-shrink: 0; }

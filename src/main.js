@@ -4,6 +4,9 @@ const path = require('node:path');
 const { presubmitCheck } = require('./engine/presubmit');
 const { balanceCheck } = require('./engine/balance');
 const { cleanVoice } = require('./engine/cleaner');
+const { scriptLinks } = require('./engine/docx-links');
+const { startRun, readManifest, isDone } = require('./engine/downloads');
+const { browsers, openWith } = require('./browsers');
 const pkg = require('../package.json');
 
 let win = null;
@@ -34,8 +37,10 @@ function createWindow() {
 
 const MEDIA = [{ name: 'Video and audio', extensions: ['mp4', 'mov', 'mkv', 'mxf', 'avi', 'webm', 'wav', 'mp3', 'aac', 'm4a', 'aif', 'aiff', 'flac'] }];
 
-ipcMain.handle('pick-file', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: MEDIA });
+const SCRIPT = [{ name: 'Word script', extensions: ['docx'] }];
+
+ipcMain.handle('pick-file', async (_e, kind) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: kind === 'script' ? SCRIPT : MEDIA });
   return r.canceled ? null : r.filePaths[0];
 });
 
@@ -88,6 +93,85 @@ ipcMain.handle('clean', (_e, file, strength) => {
 });
 ipcMain.handle('show-file', (_e, file) => { if (cleaned.has(file)) shell.showItemInFolder(file); });
 
+// --- Episode downloader ---
+// It can run for hours, so it has its own state and the checks on other tabs never stop it.
+let script = null;   // the links read from the dropped script
+let folders = { out: null, watch: null };
+let run = null;
+let timer = null;
+
+function plainly(job) {
+  return job().then((v) => ({ ok: true, ...v }), (e) => ({ ok: false, error: e.plain || 'Something went wrong. Try again.', technical: e.plain ? undefined : String(e.message || e).slice(0, 300) }));
+}
+async function savedKeys() {
+  if (!script || !folders.out) return [];
+  const manifest = await readManifest(folders.out);
+  const done = [];
+  for (const i of script.items) if (await isDone(folders.out, manifest[i.key])) done.push(i.key);
+  return done;
+}
+function endRun() {
+  clearInterval(timer);
+  const old = run;
+  run = null;
+  if (old) old.stop();
+}
+
+ipcMain.handle('dl-script', (_e, file) => plainly(async () => {
+  const f = text(file);
+  if (!f) throw Object.assign(new Error(), { plain: 'Pick a script first.' });
+  const read = await scriptLinks(f);
+  endRun();
+  script = read;
+  folders = { out: path.join(path.dirname(f), 'Footages'), watch: folders.watch || app.getPath('downloads') };
+  return { ...read, folders, saved: await savedKeys(), browsers: browsers().map((b) => b.name) };
+}));
+ipcMain.handle('dl-folder', (_e, which) => plainly(async () => {
+  if (run) throw Object.assign(new Error(), { plain: 'Stop the download before you change a folder.' });
+  if (which !== 'out' && which !== 'watch') return { folders, saved: await savedKeys() };
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: folders[which] || undefined });
+  if (!r.canceled) folders[which] = r.filePaths[0];
+  return { folders, saved: await savedKeys() };
+}));
+ipcMain.handle('dl-start', (_e, options) => plainly(async () => {
+  const o = options && typeof options === 'object' ? options : {};
+  const keys = new Set(Array.isArray(o.keys) ? o.keys : []);
+  const items = script ? script.items.filter((i) => keys.has(i.key)) : [];
+  if (!items.length) throw Object.assign(new Error(), { plain: 'Tick at least one link.' });
+  endRun();
+  const browser = browsers().find((b) => b.name === o.browser) || null;
+  const mine = await startRun({
+    items, outDir: folders.out, watchDir: folders.watch,
+    account: [0, 1, 2, 3].includes(o.account) ? o.account : null,
+    atOnce: [1, 3, 5, 10].includes(o.atOnce) ? o.atOnce : 5,
+    open: (url) => (browser ? openWith(browser, url) : shell.openExternal(url)),
+    onChange: (v) => { if (win && run === mine) win.webContents.send('dl-change', v); },
+  });
+  run = mine;
+  const beat = () => mine.tick().then(() => {
+    if (run === mine && mine.view().finished) endRun();
+  }, (e) => {
+    if (run !== mine) return;
+    endRun();
+    if (win) win.webContents.send('dl-error', e.plain || 'The download stopped. Check both folders are still there, then press Download to carry on.');
+  });
+  timer = setInterval(beat, 1000);
+  return { view: mine.view() };
+}));
+const onRun = (fn) => plainly(async () => {
+  if (!run) throw Object.assign(new Error(), { plain: 'Nothing is downloading. Press Download first.' });
+  await fn(run);
+  return {};
+});
+ipcMain.handle('dl-skip', (_e, key) => onRun((r) => r.skip(key)));
+ipcMain.handle('dl-reopen', (_e, key) => onRun((r) => r.reopen(key)));
+ipcMain.handle('dl-assign', (_e, key) => onRun(async (r) => {
+  const p = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], defaultPath: folders.watch });
+  if (!p.canceled) await r.assign(key, p.filePaths);
+}));
+ipcMain.handle('dl-stop', () => { endRun(); });
+ipcMain.handle('dl-show', () => { if (folders.out) shell.openPath(folders.out); });
+
 ipcMain.handle('stop', () => { if (running) running.abort(); });
 ipcMain.handle('version', () => app.getVersion());
 
@@ -109,5 +193,5 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => { createWindow(); startUpdates(); });
-  app.on('window-all-closed', () => { if (running) running.abort(); app.quit(); });
+  app.on('window-all-closed', () => { if (running) running.abort(); endRun(); app.quit(); });
 }

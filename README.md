@@ -9,6 +9,8 @@ The CLICK Toolkit for Clickable's editors. A small Windows app that checks a vid
 
 - **VO cleaner.** Drop the voice over in. It shortens long gaps and takes out breaths, at three strengths (light, normal, tight), and saves a cleaned copy next to the original as a 24-bit WAV. Speech is found with the Silero VAD model, which runs on the editor's computer. Speech is copied across untouched, and the cleaner only works in the spaces between. After cleaning it finds the speech again in the new file and warns if any went missing.
 
+- **Episode downloader.** Drop the script (.docx) in. It lists the Google Drive links, opens them in the editor's own browser and moves each finished file into the folder they picked. Press Download again after a stop and it carries on with what is missing.
+
 Clip finder is planned and not built. The planned Whisper word-by-word check for the VO cleaner is not built either.
 
 ## The walls
@@ -16,7 +18,7 @@ Clip finder is planned and not built. The planned Whisper word-by-word check for
 - Everything runs on the editor's own computer. Files never leave it.
 - Cool Kit has no connection to CLICK: no database, no keys, no invoices, no rates.
 - No Trello links and no Trello access.
-- The app makes no network calls. Self-update is built but switched off until `coolKit.updateUrl` in package.json is set.
+- The app makes no network calls of its own. The episode downloader asks the editor's browser to open Drive links, and the browser downloads them with the access that editor already has. Cool Kit never reads, stores or sends a password, cookie or token, and never gets around a Drive permission page. Self-update is built but switched off until `coolKit.updateUrl` in package.json is set.
 - Never commit a `.env` file or any key to this repo. It needs none.
 
 ## Working on it
@@ -40,6 +42,16 @@ node src/cli.js balance --mix mix.wav --voice vo.wav --music music.wav --clips c
 - `src/engine/` the checks. Plain Node, no Electron. `settings.js` holds every threshold.
 - `src/main.js`, `src/preload.js`, `src/renderer/` the app window.
 - `test/` tests. Every test file is made on the spot with ffmpeg.
+
+## How the episode downloader matches files
+
+Chrome, Edge and Firefox on Windows write the web address a file came from next to it (`file.mp4:Zone.Identifier`). For a Drive file that address holds the Drive id, so Cool Kit matches each finished download to its link by id. A file with no matching id is never guessed at: the editor picks it with "Pick its files". Folders always work that way, because Drive's zips don't say which folder they came from.
+
+Big files show Drive's "can't scan for viruses" page. The editor presses "Download anyway" themselves.
+
+The save folder holds `download_manifest.json`, in the same shape as the Python script this came from, so a folder started with that script carries on.
+
+`npx electron test/smoke-downloader.js <folder for pictures>` runs the real window and a throwaway Chrome against a fake Drive on the same computer.
 
 ## Notes
 

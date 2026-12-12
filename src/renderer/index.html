@@ -12,6 +12,7 @@
   <button class="tab active" data-tab="presubmit">Pre-submit check</button>
   <button class="tab" data-tab="balance">Audio balance</button>
   <button class="tab" data-tab="cleaner">VO cleaner</button>
+  <button class="tab" data-tab="downloader">Episode downloader</button>
   <button class="tab soon" disabled>Clip finder <small>coming later</small></button>
   <div class="foot"><div>Made for the Clickable editing team</div><div id="version"></div></div>
 </nav>
@@ -54,7 +55,31 @@
     </div>
     <div class="out" id="outCleaner"></div>
   </section>
+
+  <section id="downloader" class="page" hidden>
+    <header class="band"><h1>Episode downloader</h1>
+    <p class="lead">Drop the script in. Cool Kit finds the Google Drive links and opens them in your own browser, then puts each finished file in your folder. Keep your browser open and signed in to the account that has access.</p></header>
+    <div class="drop" data-slot="script"><strong>Drop the script here</strong><span>a Word file (.docx), or click to pick it</span><em></em></div>
+    <div id="dlSetup" hidden>
+      <div class="paths">
+        <div><span>Save to</span><b id="dlOut"></b><button class="plain" data-folder="out">Change</button></div>
+        <div><span>Your browser downloads to</span><b id="dlWatch"></b><button class="plain" data-folder="watch">Change</button></div>
+      </div>
+      <div class="row">
+        <label>Browser <select id="dlBrowser"><option value="">My default browser</option></select></label>
+        <label>Google account <select id="dlAccount"><option value="">The one I use by default</option><option value="0">First signed in</option><option value="1">Second signed in</option><option value="2">Third signed in</option><option value="3">Fourth signed in</option></select></label>
+        <label>Links open at once <select id="dlAtOnce"><option>1</option><option>3</option><option selected>5</option><option>10</option></select></label>
+        <button class="go" id="dlStart">Download</button>
+        <button class="plain" id="dlStop" hidden>Stop</button>
+        <button class="plain" id="dlShow">Open the folder</button>
+      </div>
+      <div class="tip" id="dlTip" hidden>Check your browser now and then. On big files Drive says it can't scan for viruses, so press "Download anyway" there. If Drive says you need access, ask for it the normal way and skip the link here.</div>
+    </div>
+    <div class="out" id="outDownloader"></div>
+    <div class="out" id="dlList"></div>
+  </section>
 </main>
 <script src="renderer.js"></script>
+<script src="downloader.js"></script>
 </body>
 </html>

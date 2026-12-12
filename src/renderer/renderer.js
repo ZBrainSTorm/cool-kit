@@ -24,15 +24,18 @@ function refresh() {
   $('#runBalance').disabled = !(slots.mix || (slots.voice && (slots.music || slots.clips)));
 }
 
+// Lets a page act as soon as its file is chosen.
+function picked(slot) { document.dispatchEvent(new CustomEvent('picked', { detail: slot })); }
+
 document.querySelectorAll('.drop').forEach((d) => {
   const slot = d.dataset.slot;
-  d.addEventListener('click', async () => { const p = await api.pickFile(); if (p) { slots[slot] = p; refresh(); } });
+  d.addEventListener('click', async () => { const p = await api.pickFile(slot); if (p) { slots[slot] = p; refresh(); picked(slot); } });
   d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); });
   d.addEventListener('dragleave', () => d.classList.remove('over'));
   d.addEventListener('drop', (e) => {
     e.preventDefault(); d.classList.remove('over');
     const file = e.dataTransfer.files[0];
-    if (file) { slots[slot] = api.pathOf(file); refresh(); }
+    if (file) { slots[slot] = api.pathOf(file); refresh(); picked(slot); }
   });
 });
 // A file dropped outside a box must not make the window navigate to it.
