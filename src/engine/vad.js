@@ -11,26 +11,33 @@ function modelPath() {
   return path.join(__dirname, '..', '..', 'models', 'silero_vad.onnx').replace('app.asar', 'app.asar.unpacked');
 }
 
-// samples: Float32Array, mono, 16 kHz. Returns one speech chance (0 to 1) per 32 ms.
-async function speechChances(samples, { onProgress, signal } = {}) {
+// sound: mono, 16 kHz. One Float32Array, or a stream of them for a long file.
+// Returns one speech chance (0 to 1) per 32 ms. onSeconds gets how far it has read.
+async function speechChances(sound, { onSeconds, signal } = {}) {
   const ort = require('onnxruntime-node');
   const session = await ort.InferenceSession.create(modelPath());
   const sr = new ort.Tensor('int64', BigInt64Array.from([BigInt(RATE)]), []);
   let state = new ort.Tensor('float32', new Float32Array(2 * 128), [2, 1, 128]);
-  const frames = Math.floor(samples.length / WINDOW);
-  const out = new Float32Array(frames);
-  const buf = new Float32Array(CONTEXT + WINDOW);
-  for (let i = 0; i < frames; i++) {
-    if (signal && signal.aborted) throw new Error('stopped');
-    const start = i * WINDOW;
-    if (start >= CONTEXT) buf.set(samples.subarray(start - CONTEXT, start), 0); else buf.fill(0, 0, CONTEXT);
-    buf.set(samples.subarray(start, start + WINDOW), CONTEXT);
-    const res = await session.run({ input: new ort.Tensor('float32', buf, [1, CONTEXT + WINDOW]), state, sr });
-    out[i] = res.output.data[0];
-    state = res.stateN;
-    if (onProgress && i % 500 === 0) onProgress(i / frames);
+  const out = [];
+  const buf = new Float32Array(CONTEXT + WINDOW); // the end of the last window, then this one
+  let filled = 0;
+  for await (const piece of sound instanceof Float32Array ? [sound] : sound) {
+    let at = 0;
+    while (at < piece.length) {
+      const n = Math.min(WINDOW - filled, piece.length - at);
+      buf.set(piece.subarray(at, at + n), CONTEXT + filled);
+      at += n; filled += n;
+      if (filled < WINDOW) break;
+      if (signal && signal.aborted) throw new Error('stopped');
+      const res = await session.run({ input: new ort.Tensor('float32', buf, [1, CONTEXT + WINDOW]), state, sr });
+      out.push(res.output.data[0]);
+      state = res.stateN;
+      buf.copyWithin(0, WINDOW, WINDOW + CONTEXT);
+      filled = 0;
+      if (onSeconds && out.length % 500 === 0) onSeconds(out.length * WINDOW / RATE);
+    }
   }
-  return out;
+  return Float32Array.from(out);
 }
 
 // Turns the chances into stretches of speech, in seconds.

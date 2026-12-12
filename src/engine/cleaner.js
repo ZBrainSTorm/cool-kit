@@ -2,9 +2,10 @@
 // The VO cleaner. Shortens long gaps and takes out breaths.
 // It only ever touches the spaces between speech. Speech itself is copied
 // across sample for sample, so no word can be cut.
+const fs = require('node:fs');
 const path = require('node:path');
 const { probe } = require('./probe');
-const { decode, writeWav24 } = require('./wav');
+const { decodeStream, WavWriter, WAV_LIMIT } = require('./wav');
 const { speechChances, speechStretches, RATE } = require('./vad');
 const { timecode } = require('./format');
 
@@ -17,16 +18,24 @@ const EDGE = 0.04;      // seconds of the gap kept untouched next to speech
 const FADE = 0.008;     // crossfade at every join
 const STEP = 0.02;      // loudness is measured in 20 ms steps
 
-function rmsSteps(mono) {
+// Measures loudness as the sound goes past.
+function loudnessMeter() {
   const n = Math.floor(RATE * STEP);
-  const out = new Float32Array(Math.floor(mono.length / n));
-  for (let i = 0; i < out.length; i++) {
-    let sum = 0;
-    for (let j = i * n; j < (i + 1) * n; j++) sum += mono[j] * mono[j];
-    out[i] = Math.sqrt(sum / n);
-  }
-  return out;
+  const out = [];
+  let sum = 0; let have = 0; let samples = 0;
+  return {
+    add(mono) {
+      samples += mono.length;
+      for (let i = 0; i < mono.length; i++) {
+        sum += mono[i] * mono[i];
+        if (++have === n) { out.push(Math.sqrt(sum / n)); sum = 0; have = 0; }
+      }
+    },
+    steps: () => Float32Array.from(out),
+    seconds: () => samples / RATE,
+  };
 }
+function rmsSteps(mono) { const m = loudnessMeter(); m.add(mono); return m.steps(); }
 
 const toDb = (x) => (x > 1e-7 ? 20 * Math.log10(x) : -140);
 
@@ -90,37 +99,63 @@ function plan(speech, steps, total, strength = 'normal') {
   return { parts, cuts, floorDb: toDb(floor) };
 }
 
-// Builds the cleaned audio from the plan. data is interleaved at any rate.
-function assemble(data, rate, channels, parts) {
-  const fade = Math.max(1, Math.round(FADE * rate));
-  let frames = 0;
-  const idx = parts.map((p) => { const a = Math.round(p.from * rate); const b = Math.max(a, Math.round(p.to * rate)); frames += b - a; return [a, b, p.gain === undefined ? 1 : p.gain]; });
-  frames -= fade * (idx.length - 1);
-  const out = new Float32Array(Math.max(0, frames) * channels);
-  let w = 0; // write position, in frames
-  idx.forEach(([a, b, gain], n) => {
-    const len = b - a;
-    const overlap = n === 0 ? 0 : Math.min(fade, len, w);
-    w -= overlap;
-    for (let i = 0; i < len; i++) {
-      const up = i < overlap ? (i + 1) / (overlap + 1) : 1;
-      for (let c = 0; c < channels; c++) {
-        const v = (data[(a + i) * channels + c] || 0) * gain;
-        const o = (w + i) * channels + c;
-        if (o >= out.length) continue;
-        out[o] = i < overlap ? out[o] * (1 - up) + v * up : v;
-      }
+// Reads stretches of a stream in order. Holds on to the last second, because the plan
+// can step back by a few milliseconds between one part and the next.
+class ForwardReader {
+  constructor(stream, channels, keep) { this.it = stream[Symbol.asyncIterator](); this.ch = channels; this.keep = keep; this.held = []; this.first = 0; this.last = 0; }
+
+  async read(a, b) { // frames a to b; shorter if the sound ends first
+    while (this.last < b) {
+      const { done, value } = await this.it.next();
+      if (done) break;
+      this.held.push({ at: this.last, data: value });
+      this.last += value.length / this.ch;
+      while (this.held.length > 1 && this.held[1].at <= Math.min(a, this.last) - this.keep) this.held.shift();
+      this.first = this.held[0].at;
     }
-    w += len;
-  });
-  return out.subarray(0, Math.min(out.length, w * channels));
+    if (a < this.first) throw new Error('the plan went backwards');
+    const end = Math.min(b, this.last);
+    const out = new Float32Array(Math.max(0, end - a) * this.ch);
+    for (const h of this.held) {
+      const from = Math.max(a, h.at); const to = Math.min(end, h.at + h.data.length / this.ch);
+      if (from < to) out.set(h.data.subarray((from - h.at) * this.ch, (to - h.at) * this.ch), (from - a) * this.ch);
+    }
+    return out;
+  }
+
+  async close() { if (this.it.return) await this.it.return(); }
 }
 
-function mixDown(data, channels) {
-  if (channels === 1) return data;
-  const out = new Float32Array(data.length / channels);
-  for (let i = 0; i < out.length; i++) { let s = 0; for (let c = 0; c < channels; c++) s += data[i * channels + c]; out[i] = s / channels; }
-  return out;
+// Builds the cleaned sound from the plan and hands it to write() a piece at a time.
+async function assembleStream(stream, rate, channels, parts, write) {
+  const fade = Math.max(1, Math.round(FADE * rate));
+  const reader = new ForwardReader(stream, channels, rate);
+  let tail = new Float32Array(0); // the last few ms, kept back for the next crossfade
+  try {
+    for (const p of parts) {
+      const a = Math.round(p.from * rate);
+      const b = Math.max(a, Math.round(p.to * rate));
+      const gain = p.gain === undefined ? 1 : p.gain;
+      const overlap = Math.min(fade, b - a, tail.length / channels);
+      for (let at = a; at < b; at += rate) {
+        const piece = await reader.read(at, Math.min(b, at + rate));
+        if (gain !== 1) for (let i = 0; i < piece.length; i++) piece[i] *= gain;
+        const mix = at === a ? Math.min(overlap * channels, piece.length) : 0;
+        const keep = tail.length - mix;
+        const all = new Float32Array(keep + piece.length);
+        all.set(tail.subarray(0, keep), 0);
+        all.set(piece, keep);
+        for (let i = 0; i < mix; i++) {
+          const up = (Math.floor(i / channels) + 1) / (overlap + 1);
+          all[keep + i] = tail[keep + i] * (1 - up) + piece[i] * up;
+        }
+        const out = Math.max(0, all.length - fade * channels);
+        if (out) write(all.subarray(0, out));
+        tail = all.slice(out);
+      }
+    }
+    if (tail.length) write(tail);
+  } finally { await reader.close(); }
 }
 
 function outputPath(file) {
@@ -133,32 +168,44 @@ async function cleanVoice(file, { strength = 'normal', output } = {}, { signal, 
   step('Reading the voice file');
   const info = await probe(file);
   if (!info.audio) throw new Error('no audio');
-  if (info.duration > 3600) return { ok: false, error: 'This file is over an hour long. Cool Kit cleans files up to one hour.' };
   const rate = info.audio.sampleRate || 48000;
   const channels = Math.min(2, info.audio.channels || 1);
-  const full = await decode(file, { rate, channels, signal });
-  const mono16 = await decode(file, { rate: RATE, channels: 1, signal });
-  const total = full.length / channels / rate;
+  if (info.duration * rate * channels * 3 > WAV_LIMIT) return { ok: false, error: 'This file is too long to save as one WAV. Split it in two and clean each half.' };
+  const listen = (from, label, length, meter) => {
+    const sound = (async function* () { for await (const p of decodeStream(from, { rate: RATE, channels: 1, signal })) { if (meter) meter.add(p); yield p; } })();
+    return speechChances(sound, { signal, onSeconds: (s) => { if (length) step(`${label}, ${Math.min(99, Math.round(100 * s / length))}%`); } });
+  };
 
   step('Finding the speech');
-  const chances = await speechChances(mono16, { signal, onProgress: (p) => step(`Finding the speech, ${Math.round(p * 100)}%`) });
+  const meter = loudnessMeter();
+  const chances = await listen(file, 'Finding the speech', info.duration, meter);
+  const total = meter.seconds();
   const speech = speechStretches(chances, { total });
   if (speech.length === 0) return { ok: false, error: 'No speech was found in this file. Check that you picked the voice over.' };
 
   step('Cleaning');
-  const { parts, cuts } = plan(speech, rmsSteps(mono16), total, strength);
-  const cleaned = assemble(full, rate, channels, parts);
+  const { parts, cuts } = plan(speech, meter.steps(), total, strength);
   const out = output || outputPath(file);
-  writeWav24(out, cleaned, rate, channels);
+  const part = `${out}.part`; // only becomes the real file once it is whole and checked
+  let after; let newLength;
+  try {
+    const wav = new WavWriter(part, rate, channels);
+    try {
+      await assembleStream(decodeStream(file, { rate, channels, signal }), rate, channels, parts, (s) => wav.write(s));
+    } finally { wav.close(); }
+    newLength = wav.bytes / 3 / channels / rate;
 
-  // Proof that no speech was lost: find the speech again in the cleaned file.
-  step('Checking that no speech was lost');
-  const after = speechStretches(await speechChances(mixDownTo16k(cleaned, rate, channels), { signal }), {});
+    // Proof that no speech was lost: find the speech again in the cleaned file.
+    step('Checking that no speech was lost');
+    after = speechStretches(await listen(part, 'Checking that no speech was lost', newLength), {});
+    try { fs.renameSync(part, out); } catch {
+      const e = new Error('could not save'); e.plain = `Cool Kit could not save "${path.basename(out)}". If it is open in another program, close it and try again.`; throw e;
+    }
+  } catch (e) { fs.rmSync(part, { force: true }); throw e; }
   const sum = (list) => list.reduce((t, [a, b]) => t + (b - a), 0);
   const before = sum(speech);
   const kept = sum(after);
 
-  const newLength = cleaned.length / channels / rate;
   const breaths = cuts.filter((c) => c.breath).length;
   const gapsCut = cuts.filter((c) => !c.breath).length;
   const lost = before - kept;
@@ -179,16 +226,4 @@ async function cleanVoice(file, { strength = 'normal', output } = {}, { signal, 
   };
 }
 
-// Cheap resample to 16 kHz mono for the after-check (nearest sample is fine for finding speech).
-function mixDownTo16k(data, rate, channels) {
-  const mono = mixDown(data, channels);
-  if (rate === RATE) return mono;
-  const n = Math.floor(mono.length * RATE / rate);
-  const out = new Float32Array(n);
-  const ratio = rate / RATE;
-  const span = Math.max(1, Math.floor(ratio));
-  for (let i = 0; i < n; i++) { const a = Math.floor(i * ratio); let s = 0; for (let j = 0; j < span; j++) s += mono[a + j] || 0; out[i] = s / span; }
-  return out;
-}
-
-module.exports = { cleanVoice, plan, assemble, rmsSteps, STRENGTH };
+module.exports = { cleanVoice, plan, assembleStream, rmsSteps, STRENGTH };
