@@ -123,6 +123,12 @@ $('#runPresubmit').addEventListener('click', () => {
 $('#runBalance').addEventListener('click', () => {
   runInto($('#outBalance'), $('#runBalance'), () => api.balance({ mix: slots.mix, voice: slots.voice, music: slots.music, clips: slots.clips }));
 });
+$('#makePreset').addEventListener('click', async () => {
+  const r = await api.preset();
+  if (r.ok && r.canceled) return;
+  $('#presetTip').textContent = r.ok ? 'Saved. In Premiere, open the Export page, open the Preset menu, go to the preset manager and import this file. It is called Clickable 1080p30.' : r.error;
+  $('#presetTip').hidden = false;
+});
 $('#clearJar').addEventListener('click', () => { delete slots.pack; delete slots.footage; refresh(); });
 $('#clearBalance').addEventListener('click', () => {
   for (const k of ['mix', 'voice', 'music', 'clips']) delete slots[k];

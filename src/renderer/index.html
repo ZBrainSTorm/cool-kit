@@ -13,7 +13,7 @@
   <button class="tab" data-tab="balance">Audio balance</button>
   <button class="tab" data-tab="cleaner">VO cleaner</button>
   <button class="tab" data-tab="downloader">Episode downloader</button>
-  <button class="tab soon" disabled>Clip finder <small>coming later</small></button>
+  <button class="tab" data-tab="finder">Clip finder</button>
   <div class="foot"><div>Made for the Clickable editing team</div><div id="version"></div></div>
 </nav>
 <main>
@@ -37,7 +37,9 @@
       <label>Frame rate <select id="fps"><option value="30">30</option><option value="29.97">29.97</option><option value="25">25</option><option value="24">24</option><option value="23.976">23.976</option><option value="60">60</option><option value="any">Don't check</option></select></label>
       <button class="go" id="runPresubmit" disabled>Run everything</button>
       <button class="plain" id="copyReport" hidden>Copy the report</button>
+      <button class="plain" id="makePreset">Get the Premiere preset</button>
     </div>
+    <div class="tip" id="presetTip" hidden></div>
     <div class="out" id="outPresubmit"></div>
   </section>
 
@@ -88,8 +90,32 @@
     <div class="out" id="outDownloader"></div>
     <div class="out" id="dlList"></div>
   </section>
+
+  <section id="finder" class="page" hidden>
+    <header class="band"><h1>Clip finder</h1>
+    <p class="lead">Type what you want to see, or paste a line of the script, and CCC finds the closest shots. It looks at the picture, so it can't search for what people say.</p></header>
+    <div class="paths">
+      <div><span>Search model</span><b id="fModel"></b><button class="plain" data-find="model">Pick the folder</button></div>
+      <div><span>Footage for this video</span><b id="fFootage"></b><button class="plain" data-find="footage">Pick the folder</button></div>
+      <div><span>Cartoon index</span><b id="fCartoon"></b><button class="plain" data-find="cartoon">Pick the folder</button></div>
+    </div>
+    <div class="row">
+      <button class="go" id="fIndex">Index the footage</button>
+      <button class="plain" id="fStop" hidden>Stop</button>
+      <span class="working" id="fStep"></span>
+    </div>
+    <form class="row find" id="fForm">
+      <label class="wide">What are you looking for? <input type="text" id="fLine" maxlength="400" autocomplete="off"></label>
+      <label>Look in <select id="fWhere"><option value="footage">This video's footage</option><option value="cartoon">Cartoon episodes</option></select></label>
+      <label id="fShowBox" hidden>Show <select id="fShow"></select></label>
+      <button class="go" id="fGo">Find it</button>
+    </form>
+    <div class="out" id="outFinder"></div>
+    <div class="hits" id="fHits"></div>
+  </section>
 </main>
 <script src="renderer.js"></script>
 <script src="downloader.js"></script>
+<script src="finder.js"></script>
 </body>
 </html>

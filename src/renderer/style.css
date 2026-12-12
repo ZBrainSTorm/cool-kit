@@ -67,3 +67,12 @@ button.plain:disabled { color: #9aa1a9; cursor: default; }
 .jar { margin-top: 16px; } .jar p { margin: 0 0 8px; font-weight: 600; color: var(--soft); font-size: 13px; } .jar button { margin-top: 8px; }
 .parts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; font-weight: 600; }
 .parts span { display: inline-flex; align-items: center; gap: 7px; } .parts .badge { font-style: normal; }
+.find .wide { flex: 1; min-width: 260px; }
+input[type=text] { font: inherit; padding: 9px 12px; border: 1px solid #c5ced6; border-radius: 10px; color: var(--ink); width: 100%; }
+input[type=text]:focus-visible { outline: 3px solid var(--blue-deep); outline-offset: 1px; }
+.hits { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.hit { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.hit .still { aspect-ratio: 16 / 9; background: #dfe8ef; display: flex; align-items: center; justify-content: center; color: var(--soft); font-size: 12px; text-align: center; }
+.hit img { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.hit .what { padding: 9px 11px 11px; font-size: 13px; } .hit b { display: block; word-break: break-word; } .hit p { margin: 2px 0 8px; color: var(--soft); }
+.hit button.plain { padding: 5px 11px; font-size: 12px; margin-right: 6px; }

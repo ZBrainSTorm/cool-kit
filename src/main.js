@@ -7,6 +7,10 @@ const { cleanVoice } = require('./engine/cleaner');
 const { scriptLinks } = require('./engine/docx-links');
 const { startRun, readManifest, isDone } = require('./engine/downloads');
 const { browsers, openWith } = require('./browsers');
+const { Looker, hasModel } = require('./engine/look');
+const { buildIndex, indexesIn, searchIndex, stillFrom, videosIn, FOLDER } = require('./engine/clip-index');
+const { makePreset, PRESET_NAME } = require('./engine/preset');
+const fs = require('node:fs');
 const pkg = require('../package.json');
 
 let win = null;
@@ -179,6 +183,90 @@ ipcMain.handle('dl-assign', (_e, key) => onRun(async (r) => {
 ipcMain.handle('dl-stop', () => { endRun(); });
 ipcMain.handle('dl-show', () => { if (folders.out) shell.openPath(folders.out); });
 
+// --- Clip finder ---
+// Indexing can run for hours, so like the downloader it has its own state.
+const store = () => path.join(app.getPath('userData'), 'settings.json');
+function remembered() { try { return JSON.parse(fs.readFileSync(store(), 'utf8')); } catch { return {}; } }
+function remember(more) { fs.writeFileSync(store(), JSON.stringify({ ...remembered(), ...more }, null, 2)); }
+let looker = null;
+let indexing = null;
+const plain = (t) => Object.assign(new Error(t), { plain: t });
+function eyes() {
+  const dir = remembered().model;
+  if (!hasModel(dir)) throw plain('Pick the search model folder first.');
+  if (!looker || looker.dir !== dir) looker = new Looker(dir);
+  return looker;
+}
+async function finderState() {
+  const r = remembered();
+  const cartoon = r.cartoon ? await indexesIn(r.cartoon) : [];
+  const own = r.footage ? await indexesIn(path.join(r.footage, FOLDER)) : [];
+  return {
+    model: hasModel(r.model), footage: r.footage || null, cartoonFolder: r.cartoon || null, indexing: Boolean(indexing),
+    videos: r.footage ? (await videosIn(r.footage).catch(() => [])).length : 0, indexed: own.length,
+    shows: cartoon.map((c) => ({ name: c.name, episodes: c.episodes.length })),
+  };
+}
+ipcMain.handle('find-state', () => plainly(finderState));
+ipcMain.handle('find-folder', (_e, which, given) => plainly(async () => {
+  if (!['model', 'footage', 'cartoon'].includes(which)) return finderState();
+  let dir = text(given);
+  if (dir && !fs.statSync(dir).isDirectory()) dir = path.dirname(dir);
+  if (!dir) {
+    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
+    if (r.canceled) return finderState();
+    dir = r.filePaths[0];
+  }
+  if (which === 'model' && !hasModel(dir)) throw plain('That folder does not hold the search model.');
+  if (which === 'cartoon' && !(await indexesIn(dir)).length) throw plain('That folder does not hold a cartoon index.');
+  if (which === 'footage' && indexing) throw plain('Stop the indexing before you change the folder.');
+  remember({ [which]: dir });
+  return finderState();
+}));
+ipcMain.handle('find-index', () => plainly(async () => {
+  if (indexing) throw plain('It is already indexing.');
+  const dir = remembered().footage;
+  if (!dir) throw plain('Pick your footage folder first.');
+  const eye = eyes();
+  const mine = new AbortController();
+  indexing = mine;
+  try {
+    const r = await buildIndex(dir, eye, { signal: mine.signal, onStep: (t) => { if (win) win.webContents.send('find-step', t); } });
+    return { ...r, state: await finderState() };
+  } catch (e) {
+    if (mine.signal.aborted) return { stopped: true, state: await finderState() };
+    throw e;
+  } finally { indexing = null; }
+}));
+ipcMain.handle('find-stop', () => { if (indexing) indexing.abort(); });
+let hits = [];
+ipcMain.handle('find-search', (_e, line, where, show) => plainly(async () => {
+  const q = text(line) && line.trim().slice(0, 400);
+  if (!q) throw plain('Type what you are looking for.');
+  const r = remembered();
+  const eye = eyes();
+  const cartoon = where === 'cartoon';
+  let list = cartoon ? (r.cartoon ? await indexesIn(r.cartoon) : []) : (r.footage ? await indexesIn(path.join(r.footage, FOLDER)) : []);
+  if (cartoon && show) list = list.filter((x) => x.name === show);
+  if (!list.length) throw plain(cartoon ? 'Pick the cartoon index folder first.' : 'Index your footage first.');
+  const found = await searchIndex(list, await eye.text(q));
+  // A cartoon result gets a picture only when that episode is in the footage folder.
+  const here = cartoon && r.footage ? new Map((await videosIn(r.footage).catch(() => [])).map((v) => [path.parse(v).name.toLowerCase(), v])) : new Map();
+  hits = found.map((h) => ({ ...h, path: cartoon ? here.get(h.episode.toLowerCase()) || null : path.join(r.footage, h.file) }));
+  return { hits: hits.map(({ path: p, score, ...h }) => ({ ...h, here: Boolean(p) })) };
+}));
+ipcMain.handle('find-still', (_e, i) => { const h = hits[i]; return h && h.path ? stillFrom(h.path, (h.from + h.to) / 2) : null; });
+ipcMain.handle('find-show', (_e, i) => { const h = hits[i]; if (h && h.path) shell.showItemInFolder(h.path); });
+
+ipcMain.handle('preset', () => plainly(async () => {
+  const made = makePreset();
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), `${PRESET_NAME}.epr`), filters: [{ name: 'Premiere export preset', extensions: ['epr'] }] });
+  if (r.canceled) return { canceled: true };
+  fs.writeFileSync(r.filePath, made);
+  shell.showItemInFolder(r.filePath);
+  return { file: r.filePath };
+}));
+
 ipcMain.handle('copy', (_e, t) => { if (typeof t === 'string' && t.length < 200000) clipboard.writeText(t); });
 ipcMain.handle('stop', () => { if (running) running.abort(); });
 ipcMain.handle('version', () => app.getVersion());
@@ -201,5 +289,5 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => { createWindow(); startUpdates(); });
-  app.on('window-all-closed', () => { if (running) running.abort(); endRun(); app.quit(); });
+  app.on('window-all-closed', () => { if (running) running.abort(); if (indexing) indexing.abort(); endRun(); app.quit(); });
 }
