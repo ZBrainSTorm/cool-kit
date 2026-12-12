@@ -21,7 +21,7 @@
 
   <section id="presubmit" class="page">
     <header class="band"><h1>Pre-submit check</h1>
-    <p class="lead">Drop your exported video here before you send it for review.</p></header>
+    <p class="lead">Drop your exported video here before you send it for review. CCC checks the export settings, the sound, the picture and, for Jar videos, the A-roll clips.</p></header>
     <div class="drop" data-slot="video"><strong>Drop the video here</strong><span>or click to pick it</span><em></em></div>
     <div class="jar" id="jar">
       <p>Jar videos: add the Grok pre-cut and CCC checks that every A-roll clip made it into the video.</p>
@@ -32,9 +32,11 @@
       <button class="plain" id="clearJar" hidden>Clear these</button>
     </div>
     <div class="row">
+      <label>Kind of video <select id="kind"><option value="auto">Tell from the file name</option><option value="jar">Jar</option><option value="cartoon">Cartoon (Scribbl, NVAS, TV Guy)</option><option value="bodycam">Ex Cop or Redtree</option><option value="other">Something else</option></select></label>
       <label>Size <select id="size"><option value="1920x1080">1920 x 1080</option><option value="3840x2160">3840 x 2160</option><option value="1080x1920">1080 x 1920 (Shorts)</option></select></label>
       <label>Frame rate <select id="fps"><option value="30">30</option><option value="29.97">29.97</option><option value="25">25</option><option value="24">24</option><option value="23.976">23.976</option><option value="60">60</option><option value="any">Don't check</option></select></label>
-      <button class="go" id="runPresubmit" disabled>Check it</button>
+      <button class="go" id="runPresubmit" disabled>Run everything</button>
+      <button class="plain" id="copyReport" hidden>Copy the report</button>
     </div>
     <div class="out" id="outPresubmit"></div>
   </section>

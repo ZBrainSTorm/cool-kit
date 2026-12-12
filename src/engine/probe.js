@@ -20,17 +20,22 @@ async function probe(file) {
   const a = audio[0];
   return {
     duration: Number(data.format && data.format.duration) || 0,
+    bitrate: Number(data.format && data.format.bit_rate) || null,
     video: v ? {
       codec: v.codec_name,
       width: v.width,
       height: v.height,
       fps: rate(v.avg_frame_rate) || rate(v.r_frame_rate),
       nominalFps: rate(v.r_frame_rate),
+      bitrate: Number(v.bit_rate) || null,
+      duration: Number(v.duration) || null,
     } : null,
     audio: a ? {
       codec: a.codec_name,
       channels: a.channels,
       sampleRate: Number(a.sample_rate) || null,
+      bitrate: Number(a.bit_rate) || null,
+      duration: Number(a.duration) || null,
     } : null,
     audioStreams: audio.length,
   };

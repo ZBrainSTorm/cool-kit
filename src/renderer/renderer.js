@@ -69,6 +69,12 @@ function show(box, res) {
   if (typeof r.length === 'string') bits.push(`Length ${r.length}`);
   if (r.loudness && r.loudness.integrated !== null && r.loudness.integrated > -70) bits.push(`Loudness ${Math.round(r.loudness.integrated * 10) / 10} LUFS`);
   if (bits.length) head.append(el('small', '', bits.join(' · ')));
+  if (r.file) head.prepend(el('small', '', baseName(r.file)));
+  if (r.parts) {
+    const row = el('div', 'parts');
+    for (const p of r.parts) { const c = el('span', ''); c.append(el('i', `badge ${p.result}`, p.result === 'info' ? 'SKIP' : BADGE[p.result]), p.name); row.append(c); }
+    head.append(row);
+  }
   box.append(head);
   const order = { fail: 0, warn: 1, info: 2, ok: 3 };
   const list = r.findings.slice().sort((a, b) => order[a.level] - order[b.level]);
@@ -93,11 +99,26 @@ async function runInto(box, button, job) {
   refresh();
 }
 
+let lastReport = null;
+$('#copyReport').addEventListener('click', async () => {
+  const r = lastReport;
+  const order = ['fail', 'warn', 'info', 'ok'];
+  const lines = r.findings.slice().sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level)).map((f) => `${BADGE[f.level]}: ${f.title}${f.detail ? `. ${f.detail}` : ''}`);
+  await api.copy([`${baseName(r.file)} (${r.length})`, r.headline, '', ...lines].join('\n'));
+  $('#copyReport').textContent = 'Copied';
+  setTimeout(() => { $('#copyReport').textContent = 'Copy the report'; }, 1500);
+});
 $('#runPresubmit').addEventListener('click', () => {
   const [w, h] = $('#size').value.split('x').map(Number);
   const fpsText = $('#fps').value;
-  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText), pack: slots.pack, footage: slots.footage };
-  runInto($('#outPresubmit'), $('#runPresubmit'), () => api.presubmit(slots.video, options));
+  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText), pack: slots.pack, footage: slots.footage, type: $('#kind').value };
+  lastReport = null;
+  $('#copyReport').hidden = true;
+  runInto($('#outPresubmit'), $('#runPresubmit'), async () => {
+    const res = await api.presubmit(slots.video, options);
+    if (res.ok) { lastReport = res.report; $('#copyReport').hidden = false; }
+    return res;
+  });
 });
 $('#runBalance').addEventListener('click', () => {
   runInto($('#outBalance'), $('#runBalance'), () => api.balance({ mix: slots.mix, voice: slots.voice, music: slots.music, clips: slots.clips }));

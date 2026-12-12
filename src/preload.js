@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('coolkit', {
     onChange: (fn) => ipcRenderer.on('dl-change', (_e, v) => fn(v)),
     onError: (fn) => ipcRenderer.on('dl-error', (_e, t) => fn(t)),
   },
+  copy: (t) => ipcRenderer.invoke('copy', t),
   stop: () => ipcRenderer.invoke('stop'),
   version: () => ipcRenderer.invoke('version'),
   onStep: (fn) => ipcRenderer.on('step', (_e, text) => fn(text)),

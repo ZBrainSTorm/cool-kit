@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard } = require('electron');
 const path = require('node:path');
 const { presubmitCheck } = require('./engine/presubmit');
 const { balanceCheck } = require('./engine/balance');
@@ -73,6 +73,7 @@ ipcMain.handle('presubmit', (_e, file, options) => {
   const clean = {};
   if (Number.isInteger(o.width) && Number.isInteger(o.height)) { clean.width = o.width; clean.height = o.height; }
   const pack = text(o.pack); const footage = text(o.footage);
+  clean.type = ['jar', 'cartoon', 'bodycam', 'other'].includes(o.type) ? o.type : 'auto';
   if (pack) { clean.pack = pack; if (footage) clean.footage = footage; }
   if (o.fps === null || (typeof o.fps === 'number' && o.fps > 0 && o.fps < 241)) clean.fps = o.fps;
   return guarded((signal, onStep) => presubmitCheck(f, clean, { signal, onStep }));
@@ -178,6 +179,7 @@ ipcMain.handle('dl-assign', (_e, key) => onRun(async (r) => {
 ipcMain.handle('dl-stop', () => { endRun(); });
 ipcMain.handle('dl-show', () => { if (folders.out) shell.openPath(folders.out); });
 
+ipcMain.handle('copy', (_e, t) => { if (typeof t === 'string' && t.length < 200000) clipboard.writeText(t); });
 ipcMain.handle('stop', () => { if (running) running.abort(); });
 ipcMain.handle('version', () => app.getVersion());
 

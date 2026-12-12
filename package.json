@@ -8,7 +8,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/engine.test.js test/cleaner.test.js test/downloads.test.js test/aroll.test.js",
+    "test": "node --test test/engine.test.js test/cleaner.test.js test/downloads.test.js test/aroll.test.js test/render.test.js",
     "check": "node src/cli.js",
     "dist": "electron-builder --win nsis --publish never"
   },

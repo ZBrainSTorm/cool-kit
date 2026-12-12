@@ -65,3 +65,5 @@ button.plain:disabled { color: #9aa1a9; cursor: default; }
 .item.link input { width: 18px; height: 18px; accent-color: var(--blue-deep); flex-shrink: 0; }
 .grid.two { grid-template-columns: repeat(2, 1fr); }
 .jar { margin-top: 16px; } .jar p { margin: 0 0 8px; font-weight: 600; color: var(--soft); font-size: 13px; } .jar button { margin-top: 8px; }
+.parts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; font-weight: 600; }
+.parts span { display: inline-flex; align-items: center; gap: 7px; } .parts .badge { font-style: normal; }
