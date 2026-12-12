@@ -151,7 +151,7 @@ function driveItem(url) {
 async function scriptLinks(docx) {
   if (path.extname(docx).toLowerCase() !== '.docx') throw plainError('That is not a .docx file. In Google Docs use File, Download, Microsoft Word.');
   let buf;
-  try { buf = await fs.readFile(docx); } catch { throw plainError('Cool Kit could not open that script. If it is open in Word, close it and try again.'); }
+  try { buf = await fs.readFile(docx); } catch { throw plainError('CCC could not open that script. If it is open in Word, close it and try again.'); }
   let found;
   try {
     const zip = zipEntries(buf);
@@ -162,7 +162,7 @@ async function scriptLinks(docx) {
       const rel = zip.get(`word/_rels/${path.posix.basename(part)}.rels`);
       return linksInPart(zipRead(buf, zip.get(part)), rel ? hyperlinkTargets(zipRead(buf, rel)) : new Map());
     });
-  } catch { throw plainError('Cool Kit could not read that script. Save it as a new .docx and try again.'); }
+  } catch { throw plainError('CCC could not read that script. Save it as a new .docx and try again.'); }
 
   const items = new Map();
   const others = new Set();

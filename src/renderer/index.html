@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
-<title>Cool Kit by Clickable</title>
+<title>CCC, Clickable Cool Kit</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <nav>
-  <div class="brand"><img src="brand/clickable-logo.png" alt="Clickable"><div class="kit">Cool Kit</div><div class="sub">The Clickable toolkit for editors</div></div>
+  <div class="brand"><img src="brand/clickable-logo.png" alt="Clickable"><div class="kit">CCC</div><div class="sub">Clickable Cool Kit, for editors</div></div>
   <button class="tab active" data-tab="presubmit">Pre-submit check</button>
   <button class="tab" data-tab="balance">Audio balance</button>
   <button class="tab" data-tab="cleaner">VO cleaner</button>
@@ -17,12 +17,20 @@
   <div class="foot"><div>Made for the Clickable editing team</div><div id="version"></div></div>
 </nav>
 <main>
-  <div id="update" class="update" hidden>A new version is ready. It installs when you close Cool Kit.</div>
+  <div id="update" class="update" hidden>A new version is ready. It installs when you close CCC.</div>
 
   <section id="presubmit" class="page">
     <header class="band"><h1>Pre-submit check</h1>
     <p class="lead">Drop your exported video here before you send it for review.</p></header>
     <div class="drop" data-slot="video"><strong>Drop the video here</strong><span>or click to pick it</span><em></em></div>
+    <div class="jar" id="jar">
+      <p>Jar videos: add the Grok pre-cut and CCC checks that every A-roll clip made it into the video.</p>
+      <div class="grid two">
+        <div class="drop small" data-slot="pack"><strong>Grok pre-cut</strong><span>the PRECUT.xml, left in its Grok Precut folder</span><em></em></div>
+        <div class="drop small" data-slot="footage"><strong>Footage folder</strong><span>optional, finds clips the pre-cut left empty</span><em></em></div>
+      </div>
+      <button class="plain" id="clearJar" hidden>Clear these</button>
+    </div>
     <div class="row">
       <label>Size <select id="size"><option value="1920x1080">1920 x 1080</option><option value="3840x2160">3840 x 2160</option><option value="1080x1920">1080 x 1920 (Shorts)</option></select></label>
       <label>Frame rate <select id="fps"><option value="30">30</option><option value="29.97">29.97</option><option value="25">25</option><option value="24">24</option><option value="23.976">23.976</option><option value="60">60</option><option value="any">Don't check</option></select></label>
@@ -46,7 +54,7 @@
 
   <section id="cleaner" class="page" hidden>
     <header class="band"><h1>VO cleaner</h1>
-    <p class="lead">Drop the voice over in. Cool Kit shortens the long gaps and takes out the breaths. It never cuts into speech, and your original file is not changed.</p></header>
+    <p class="lead">Drop the voice over in. CCC shortens the long gaps and takes out the breaths. It never cuts into speech, and your original file is not changed.</p></header>
     <div class="drop" data-slot="vo"><strong>Drop the voice over here</strong><span>or click to pick it</span><em></em></div>
     <div class="row">
       <label>How tight <select id="strength"><option value="light">Light: keeps natural pauses</option><option value="normal" selected>Normal</option><option value="tight">Tight: fast pace</option></select></label>
@@ -58,7 +66,7 @@
 
   <section id="downloader" class="page" hidden>
     <header class="band"><h1>Episode downloader</h1>
-    <p class="lead">Drop the script in. Cool Kit finds the Google Drive links and opens them in your own browser, then puts each finished file in your folder. Keep your browser open and signed in to the account that has access.</p></header>
+    <p class="lead">Drop the script in. CCC finds the Google Drive links and opens them in your own browser, then puts each finished file in your folder. Keep your browser open and signed in to the account that has access.</p></header>
     <div class="drop" data-slot="script"><strong>Drop the script here</strong><span>a Word file (.docx), or click to pick it</span><em></em></div>
     <div id="dlSetup" hidden>
       <div class="paths">

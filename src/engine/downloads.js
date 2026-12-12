@@ -1,7 +1,7 @@
 'use strict';
 // Downloads the Drive links from a script through the editor's own browser.
 //
-// Cool Kit opens each link in the browser the editor is already signed in to. The
+// CCC opens each link in the browser the editor is already signed in to. The
 // browser does the download. Windows notes the web address every downloaded file came
 // from (the "mark of the web"), and that address holds the Drive file id, so each file
 // is matched to its link by id. A file without a matching id is never guessed at.
@@ -75,7 +75,7 @@ async function readManifest(outDir) {
   let text;
   try { text = await fs.readFile(path.join(outDir, MANIFEST), 'utf8'); } catch (e) {
     if (e.code === 'ENOENT') return {};
-    throw plainError('Cool Kit could not read its download list in that folder.');
+    throw plainError('CCC could not read its download list in that folder.');
   }
   try {
     const m = JSON.parse(text);
@@ -106,7 +106,7 @@ async function startRun({ items, outDir, watchDir, account = null, atOnce = 5, o
   const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
   if (same(outDir, watchDir)) throw plainError('Pick a different folder to save into. It cannot be the one your browser downloads to.');
   const watched = await fs.stat(watchDir).catch(() => null);
-  if (!watched || !watched.isDirectory()) throw plainError('Cool Kit could not find your browser\'s download folder. Pick it and try again.');
+  if (!watched || !watched.isDirectory()) throw plainError('CCC could not find your browser\'s download folder. Pick it and try again.');
   await fs.mkdir(outDir, { recursive: true });
   const manifest = await readManifest(outDir);
 
@@ -116,7 +116,7 @@ async function startRun({ items, outDir, watchDir, account = null, atOnce = 5, o
     const done = await isDone(outDir, old);
     rows.set(item.key, {
       item, state: done ? 'saved' : 'queued', files: done ? old.files : [], note: '',
-      // Opened in an earlier run: that download may have finished while Cool Kit was closed.
+      // Opened in an earlier run: that download may have finished while CCC was closed.
       openedAt: !done && old && Number.isFinite(old.opened_at) ? old.opened_at : null,
     });
   }
@@ -186,7 +186,7 @@ async function startRun({ items, outDir, watchDir, account = null, atOnce = 5, o
     } catch (e) {
       r.files = r.files.concat(got);
       r.state = 'failed';
-      r.note = e.code === 'ENOSPC' ? 'There is no space left in the folder you save to.' : 'It downloaded, but Cool Kit could not move it. It is still in your downloads folder.';
+      r.note = e.code === 'ENOSPC' ? 'There is no space left in the folder you save to.' : 'It downloaded, but CCC could not move it. It is still in your downloads folder.';
       await save(r, 'pending', r.note);
       return;
     }
@@ -203,7 +203,7 @@ async function startRun({ items, outDir, watchDir, account = null, atOnce = 5, o
       if (odd.has(f.sig)) continue;
       if (!MEDIA.has(path.extname(f.name).toLowerCase())) {
         odd.add(f.sig);
-        r.state = 'review'; r.note = `The browser saved "${f.name}", which is not a video, audio or zip file. Cool Kit left it in your downloads folder.`;
+        r.state = 'review'; r.note = `The browser saved "${f.name}", which is not a video, audio or zip file. CCC left it in your downloads folder.`;
         await save(r, 'needs_review', 'Unexpected download type.');
         continue;
       }
@@ -250,7 +250,7 @@ async function startRun({ items, outDir, watchDir, account = null, atOnce = 5, o
         const id = idFromMark(await markOf(f));
         if (r.item.kind === 'file' && id && id !== r.item.id) throw plainError(`"${name}" came from a different Drive link.`);
         const st = await fs.stat(f).catch(() => null);
-        if (!st || !st.isFile() || st.size === 0) throw plainError(`Cool Kit could not read "${name}".`);
+        if (!st || !st.isFile() || st.size === 0) throw plainError(`CCC could not read "${name}".`);
       }
       await take(r, files);
     }),

@@ -1,10 +1,11 @@
-# Cool Kit
+# CCC, the Clickable Cool Kit
 
 The CLICK Toolkit for Clickable's editors. A small Windows app that checks a video before it is sent for review.
 
 ## What it does today (step 1)
 
 - **Pre-submit check.** Drop the exported video in. It checks the size, the frame rate, that there is sound on both sides, black frames, long silences, a picture that holds still, overall loudness and clipping.
+- **A-roll clips placed** (Jar videos, part of the pre-submit check). Add the PRECUT.xml from the Grok Precut folder. CCC takes each A-roll clip's picture and looks for it in the export, then lists the clips that are missing, where in the script they go and about when they should play. It copes with zooming, cropping, flipping and recolouring. For slots the pre-cut left empty it looks in the editor's footage folder by season and episode number, and says so when it can't check one.
 - **Audio balance.** Drop the finished mix in for loudness against YouTube's level (about -14 LUFS) and peaks. Add the voice, the music and the clips as separate audio files and it says where the voice gets drowned and by how much to drop the other track.
 
 - **VO cleaner.** Drop the voice over in. It shortens long gaps and takes out breaths, at three strengths (light, normal, tight), and saves a cleaned copy next to the original as a 24-bit WAV. Speech is found with the Silero VAD model, which runs on the editor's computer. Speech is copied across untouched, and the cleaner only works in the spaces between. After cleaning it finds the speech again in the new file and warns if any went missing.
@@ -16,9 +17,9 @@ Clip finder is planned and not built. The planned Whisper word-by-word check for
 ## The walls
 
 - Everything runs on the editor's own computer. Files never leave it.
-- Cool Kit has no connection to CLICK: no database, no keys, no invoices, no rates.
+- CCC has no connection to CLICK: no database, no keys, no invoices, no rates.
 - No Trello links and no Trello access.
-- The app makes no network calls of its own. The episode downloader asks the editor's browser to open Drive links, and the browser downloads them with the access that editor already has. Cool Kit never reads, stores or sends a password, cookie or token, and never gets around a Drive permission page. Self-update is built but switched off until `coolKit.updateUrl` in package.json is set.
+- The app makes no network calls of its own. The episode downloader asks the editor's browser to open Drive links, and the browser downloads them with the access that editor already has. CCC never reads, stores or sends a password, cookie or token, and never gets around a Drive permission page. Self-update is built but switched off until `coolKit.updateUrl` in package.json is set.
 - Never commit a `.env` file or any key to this repo. It needs none.
 
 ## Working on it
@@ -39,13 +40,13 @@ node src/cli.js balance --mix mix.wav --voice vo.wav --music music.wav --clips c
 
 ## Where things are
 
-- `src/engine/` the checks. Plain Node, no Electron. `settings.js` holds every threshold.
+- `src/engine/` the checks. Plain Node, no Electron. `settings.js` holds the thresholds, except the A-roll ones at the top of `aroll.js`.
 - `src/main.js`, `src/preload.js`, `src/renderer/` the app window.
 - `test/` tests. Every test file is made on the spot with ffmpeg.
 
 ## How the episode downloader matches files
 
-Chrome, Edge and Firefox on Windows write the web address a file came from next to it (`file.mp4:Zone.Identifier`). For a Drive file that address holds the Drive id, so Cool Kit matches each finished download to its link by id. A file with no matching id is never guessed at: the editor picks it with "Pick its files". Folders always work that way, because Drive's zips don't say which folder they came from.
+Chrome, Edge and Firefox on Windows write the web address a file came from next to it (`file.mp4:Zone.Identifier`). For a Drive file that address holds the Drive id, so CCC matches each finished download to its link by id. A file with no matching id is never guessed at: the editor picks it with "Pick its files". Folders always work that way, because Drive's zips don't say which folder they came from.
 
 Big files show Drive's "can't scan for viruses" page. The editor presses "Download anyway" themselves.
 

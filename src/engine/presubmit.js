@@ -5,6 +5,7 @@ const { probe } = require('./probe');
 const { loudnessParser } = require('./loudness');
 const { loudnessFindings } = require('./verdicts');
 const { timecode, range } = require('./format');
+const { arollFindings } = require('./aroll');
 const defaults = require('./settings');
 
 const F = '(-?\\d+(?:\\.\\d+)?)';
@@ -131,6 +132,8 @@ async function presubmitCheck(file, options = {}, { signal, onStep } = {}) {
       add('info', `Picture holds still at ${range(z.start, z.end)}`, `Nothing moves for ${Math.round(z.end - z.start)} seconds. Fine if it is a still image on purpose.`);
     }
   }
+
+  if (info.video && options.pack) for (const f of await arollFindings(file, options.pack, options.footage || null, { signal, onStep: step })) findings.push(f);
 
   const worst = findings.some((f) => f.level === 'fail') ? 'fail' : findings.some((f) => f.level === 'warn') ? 'warn' : 'ok';
   return {

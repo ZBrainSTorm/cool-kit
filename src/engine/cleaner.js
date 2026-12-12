@@ -199,7 +199,7 @@ async function cleanVoice(file, { strength = 'normal', output } = {}, { signal, 
     step('Checking that no speech was lost');
     after = speechStretches(await listen(part, 'Checking that no speech was lost', newLength), {});
     try { fs.renameSync(part, out); } catch {
-      const e = new Error('could not save'); e.plain = `Cool Kit could not save "${path.basename(out)}". If it is open in another program, close it and try again.`; throw e;
+      const e = new Error('could not save'); e.plain = `CCC could not save "${path.basename(out)}". If it is open in another program, close it and try again.`; throw e;
     }
   } catch (e) { fs.rmSync(part, { force: true }); throw e; }
   const sum = (list) => list.reduce((t, [a, b]) => t + (b - a), 0);

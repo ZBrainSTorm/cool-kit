@@ -1,14 +1,14 @@
 {
   "name": "cool-kit",
-  "productName": "Cool Kit",
-  "version": "0.3.0",
-  "description": "Cool Kit: the CLICK Toolkit for editors. Checks a video before you submit it, checks the audio balance, cleans a voice over and downloads the episodes linked in a script.",
+  "productName": "CCC",
+  "version": "0.4.0",
+  "description": "CCC (Clickable Cool Kit): the CLICK Toolkit for editors. Checks a video before you submit it, checks the audio balance, cleans a voice over and downloads the episodes linked in a script.",
   "author": "Clickable",
   "private": true,
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/engine.test.js test/cleaner.test.js test/downloads.test.js",
+    "test": "node --test test/engine.test.js test/cleaner.test.js test/downloads.test.js test/aroll.test.js",
     "check": "node src/cli.js",
     "dist": "electron-builder --win nsis --publish never"
   },
@@ -24,7 +24,7 @@
   },
   "build": {
     "appId": "com.clickable.coolkit",
-    "productName": "Cool Kit",
+    "productName": "CCC",
     "files": [
       "src/**/*",
       "models/**/*",
@@ -49,7 +49,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "artifactName": "Cool-Kit-Setup-${version}.${ext}"
+      "artifactName": "CCC-Setup-${version}.${ext}"
     }
   },
   "coolKit": {

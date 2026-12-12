@@ -20,6 +20,7 @@ function refresh() {
     d.querySelector('em').textContent = p ? baseName(p) : '';
   });
   $('#runPresubmit').disabled = !slots.video;
+  $('#clearJar').hidden = !slots.pack && !slots.footage;
   $('#runCleaner').disabled = !slots.vo;
   $('#runBalance').disabled = !(slots.mix || (slots.voice && (slots.music || slots.clips)));
 }
@@ -95,12 +96,13 @@ async function runInto(box, button, job) {
 $('#runPresubmit').addEventListener('click', () => {
   const [w, h] = $('#size').value.split('x').map(Number);
   const fpsText = $('#fps').value;
-  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText) };
+  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText), pack: slots.pack, footage: slots.footage };
   runInto($('#outPresubmit'), $('#runPresubmit'), () => api.presubmit(slots.video, options));
 });
 $('#runBalance').addEventListener('click', () => {
   runInto($('#outBalance'), $('#runBalance'), () => api.balance({ mix: slots.mix, voice: slots.voice, music: slots.music, clips: slots.clips }));
 });
+$('#clearJar').addEventListener('click', () => { delete slots.pack; delete slots.footage; refresh(); });
 $('#clearBalance').addEventListener('click', () => {
   for (const k of ['mix', 'voice', 'music', 'clips']) delete slots[k];
   $('#outBalance').replaceChildren();

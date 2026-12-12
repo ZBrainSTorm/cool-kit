@@ -20,7 +20,7 @@ function createWindow() {
     minHeight: 560,
     backgroundColor: '#F6F6F3',
     autoHideMenuBar: true,
-    title: 'Cool Kit by Clickable',
+    title: 'CCC, Clickable Cool Kit',
     icon: path.join(__dirname, 'renderer', 'brand', 'app-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -37,10 +37,14 @@ function createWindow() {
 
 const MEDIA = [{ name: 'Video and audio', extensions: ['mp4', 'mov', 'mkv', 'mxf', 'avi', 'webm', 'wav', 'mp3', 'aac', 'm4a', 'aif', 'aiff', 'flac'] }];
 
-const SCRIPT = [{ name: 'Word script', extensions: ['docx'] }];
+const KINDS = {
+  script: { properties: ['openFile'], filters: [{ name: 'Word script', extensions: ['docx'] }] },
+  pack: { properties: ['openFile'], filters: [{ name: 'Grok pre-cut XML', extensions: ['xml'] }] },
+  footage: { properties: ['openDirectory'] },
+};
 
 ipcMain.handle('pick-file', async (_e, kind) => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: kind === 'script' ? SCRIPT : MEDIA });
+  const r = await dialog.showOpenDialog(win, KINDS[kind] || { properties: ['openFile'], filters: MEDIA });
   return r.canceled ? null : r.filePaths[0];
 });
 
@@ -54,7 +58,7 @@ async function guarded(job) {
   } catch (e) {
     if (mine.signal.aborted) return { ok: false, stopped: true };
     if (e.plain) return { ok: false, error: e.plain };
-    return { ok: false, error: 'Cool Kit could not read that file. Is it a finished video or audio file?', technical: String(e.message || e).slice(0, 300) };
+    return { ok: false, error: 'CCC could not read that file. Is it a finished video or audio file?', technical: String(e.message || e).slice(0, 300) };
   } finally {
     if (running === mine) running = null;
   }
@@ -68,6 +72,8 @@ ipcMain.handle('presubmit', (_e, file, options) => {
   const o = options && typeof options === 'object' ? options : {};
   const clean = {};
   if (Number.isInteger(o.width) && Number.isInteger(o.height)) { clean.width = o.width; clean.height = o.height; }
+  const pack = text(o.pack); const footage = text(o.footage);
+  if (pack) { clean.pack = pack; if (footage) clean.footage = footage; }
   if (o.fps === null || (typeof o.fps === 'number' && o.fps > 0 && o.fps < 241)) clean.fps = o.fps;
   return guarded((signal, onStep) => presubmitCheck(f, clean, { signal, onStep }));
 });

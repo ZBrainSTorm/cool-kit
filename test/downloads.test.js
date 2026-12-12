@@ -161,7 +161,7 @@ test('carries on after a stop: saved files are not fetched again, missing ones a
   await r.beat(1);
   r.put('a.mp4', A); r.put('b.mp4', B); await r.beat();
   await r.run.stop();
-  r.put('c.mp4', C); // finished in the browser while Cool Kit was closed
+  r.put('c.mp4', C); // finished in the browser while CCC was closed
   fs.rmSync(path.join(r.out, 'b.mp4'));
   r.opened.length = 0;
   await r.start(); await r.beat();
