@@ -1,14 +1,14 @@
 {
   "name": "cool-kit",
   "productName": "CCC",
-  "version": "0.4.0",
-  "description": "CCC (Clickable Cool Kit): the CLICK Toolkit for editors. Checks a video before you submit it, checks the audio balance, cleans a voice over and downloads the episodes linked in a script.",
+  "version": "0.5.0",
+  "description": "CCC (Clickable Cool Kit): the toolkit for Clickable editors.",
   "author": "Clickable",
   "private": true,
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/engine.test.js test/cleaner.test.js test/downloads.test.js test/aroll.test.js test/render.test.js test/finder.test.js",
+    "test": "node --test test/engine.test.js test/cleaner.test.js test/downloads.test.js test/aroll.test.js test/render.test.js test/finder.test.js test/project.test.js",
     "check": "node src/cli.js",
     "dist": "electron-builder --win nsis --publish never"
   },

@@ -10,6 +10,7 @@
 <nav>
   <div class="brand"><img src="brand/clickable-logo.png" alt="Clickable"><div class="kit">CCC</div><div class="sub">Clickable Cool Kit, for editors</div></div>
   <button class="tab active" data-tab="presubmit">Pre-submit check</button>
+  <button class="tab" data-tab="compare">Compare versions</button>
   <button class="tab" data-tab="balance">Audio balance</button>
   <button class="tab" data-tab="cleaner">VO cleaner</button>
   <button class="tab" data-tab="downloader">Episode downloader</button>
@@ -24,10 +25,11 @@
     <p class="lead">Drop your exported video here before you send it for review. CCC checks the export settings, the sound, the picture and, for Jar videos, the A-roll clips.</p></header>
     <div class="drop" data-slot="video"><strong>Drop the video here</strong><span>or click to pick it</span><em></em></div>
     <div class="jar" id="jar">
-      <p>Jar videos: add the Grok pre-cut and CCC checks that every A-roll clip made it into the video.</p>
-      <div class="grid two">
+      <p>Optional. Add the Grok pre-cut of a Jar video and CCC checks that every A-roll clip made it in. Add your Premiere project and it looks for missing files and wrong sequence settings.</p>
+      <div class="grid three">
         <div class="drop small" data-slot="pack"><strong>Grok pre-cut</strong><span>the PRECUT.xml, left in its Grok Precut folder</span><em></em></div>
-        <div class="drop small" data-slot="footage"><strong>Footage folder</strong><span>optional, finds clips the pre-cut left empty</span><em></em></div>
+        <div class="drop small" data-slot="footage"><strong>Footage folder</strong><span>finds clips the pre-cut left empty</span><em></em></div>
+        <div class="drop small" data-slot="project"><strong>Premiere project</strong><span>the saved .prproj</span><em></em></div>
       </div>
       <button class="plain" id="clearJar" hidden>Clear these</button>
     </div>
@@ -41,6 +43,17 @@
     </div>
     <div class="tip" id="presetTip" hidden></div>
     <div class="out" id="outPresubmit"></div>
+  </section>
+
+  <section id="compare" class="page" hidden>
+    <header class="band"><h1>Compare versions</h1>
+    <p class="lead">Add the old export and the new one. CCC lists what changed, so you can see that every fix went in and nothing else moved.</p></header>
+    <div class="grid two">
+      <div class="drop small" data-slot="before"><strong>Old version</strong><span>the export you sent before</span><em></em></div>
+      <div class="drop small" data-slot="after"><strong>New version</strong><span>the export with the fixes</span><em></em></div>
+    </div>
+    <div class="row"><button class="go" id="runCompare" disabled>Compare them</button></div>
+    <div class="out" id="outCompare"></div>
   </section>
 
   <section id="balance" class="page" hidden>

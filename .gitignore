@@ -4,3 +4,4 @@ test/tmp/
 .env
 .env.*
 search-model/
+cartoon-index/

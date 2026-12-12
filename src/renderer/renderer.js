@@ -20,7 +20,8 @@ function refresh() {
     d.querySelector('em').textContent = p ? baseName(p) : '';
   });
   $('#runPresubmit').disabled = !slots.video;
-  $('#clearJar').hidden = !slots.pack && !slots.footage;
+  $('#clearJar').hidden = !slots.pack && !slots.footage && !slots.project;
+  $('#runCompare').disabled = !slots.before || !slots.after;
   $('#runCleaner').disabled = !slots.vo;
   $('#runBalance').disabled = !(slots.mix || (slots.voice && (slots.music || slots.clips)));
 }
@@ -77,7 +78,7 @@ function show(box, res) {
   }
   box.append(head);
   const order = { fail: 0, warn: 1, info: 2, ok: 3 };
-  const list = r.findings.slice().sort((a, b) => order[a.level] - order[b.level]);
+  const list = r.keepOrder ? r.findings : r.findings.slice().sort((a, b) => order[a.level] - order[b.level]);
   for (const f of list) {
     const item = el('div', 'item');
     item.append(el('span', `badge ${f.level}`, BADGE[f.level]));
@@ -111,7 +112,7 @@ $('#copyReport').addEventListener('click', async () => {
 $('#runPresubmit').addEventListener('click', () => {
   const [w, h] = $('#size').value.split('x').map(Number);
   const fpsText = $('#fps').value;
-  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText), pack: slots.pack, footage: slots.footage, type: $('#kind').value };
+  const options = { width: w, height: h, fps: fpsText === 'any' ? null : Number(fpsText), pack: slots.pack, footage: slots.footage, project: slots.project, type: $('#kind').value };
   lastReport = null;
   $('#copyReport').hidden = true;
   runInto($('#outPresubmit'), $('#runPresubmit'), async () => {
@@ -120,6 +121,7 @@ $('#runPresubmit').addEventListener('click', () => {
     return res;
   });
 });
+$('#runCompare').addEventListener('click', () => runInto($('#outCompare'), $('#runCompare'), () => api.compare(slots.before, slots.after)));
 $('#runBalance').addEventListener('click', () => {
   runInto($('#outBalance'), $('#runBalance'), () => api.balance({ mix: slots.mix, voice: slots.voice, music: slots.music, clips: slots.clips }));
 });
@@ -129,7 +131,7 @@ $('#makePreset').addEventListener('click', async () => {
   $('#presetTip').textContent = r.ok ? 'Saved. In Premiere, open the Export page, open the Preset menu, go to the preset manager and import this file. It is called Clickable 1080p30.' : r.error;
   $('#presetTip').hidden = false;
 });
-$('#clearJar').addEventListener('click', () => { delete slots.pack; delete slots.footage; refresh(); });
+$('#clearJar').addEventListener('click', () => { delete slots.pack; delete slots.footage; delete slots.project; refresh(); });
 $('#clearBalance').addEventListener('click', () => {
   for (const k of ['mix', 'voice', 'music', 'clips']) delete slots[k];
   $('#outBalance').replaceChildren();

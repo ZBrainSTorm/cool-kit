@@ -7,6 +7,7 @@ const { loudnessFindings } = require('./verdicts');
 const { timecode, range } = require('./format');
 const { arollFindings } = require('./aroll');
 const { typeFromName, specFindings, frameGaps, brokenFindings, repeatFindings } = require('./render');
+const { checkProject } = require('./project');
 const specs = require('./export-spec');
 const path = require('node:path');
 const defaults = require('./settings');
@@ -169,6 +170,11 @@ async function presubmitCheck(file, options = {}, { signal, onStep } = {}) {
     }
   }
 
+  if (options.project) {
+    part = 'Premiere project';
+    step('Checking the Premiere project');
+    addAll(await checkProject(options.project, { width: s.width, height: s.height, fps: s.fps }));
+  }
   part = 'A-roll clips';
   if (info.video && options.pack) addAll(await arollFindings(file, options.pack, options.footage || null, { signal, onStep: step }));
   else if (type === 'jar') add('info', 'A-roll clips were not checked', 'Add the Grok pre-cut and run it again to check them.');

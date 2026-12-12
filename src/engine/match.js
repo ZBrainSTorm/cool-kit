@@ -185,4 +185,4 @@ function search(video, frames, sums, cut) {
   return found;
 }
 
-module.exports = { openVideo, findClip };
+module.exports = { openVideo, findClip, greyFrames };

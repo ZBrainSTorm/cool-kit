@@ -4,6 +4,7 @@ const path = require('node:path');
 const { presubmitCheck } = require('./engine/presubmit');
 const { balanceCheck } = require('./engine/balance');
 const { cleanVoice } = require('./engine/cleaner');
+const { compareExports } = require('./engine/compare');
 const { scriptLinks } = require('./engine/docx-links');
 const { startRun, readManifest, isDone } = require('./engine/downloads');
 const { browsers, openWith } = require('./browsers');
@@ -45,6 +46,7 @@ const KINDS = {
   script: { properties: ['openFile'], filters: [{ name: 'Word script', extensions: ['docx'] }] },
   pack: { properties: ['openFile'], filters: [{ name: 'Grok pre-cut XML', extensions: ['xml'] }] },
   footage: { properties: ['openDirectory'] },
+  project: { properties: ['openFile'], filters: [{ name: 'Premiere project', extensions: ['prproj'] }] },
 };
 
 ipcMain.handle('pick-file', async (_e, kind) => {
@@ -76,6 +78,7 @@ ipcMain.handle('presubmit', (_e, file, options) => {
   const o = options && typeof options === 'object' ? options : {};
   const clean = {};
   if (Number.isInteger(o.width) && Number.isInteger(o.height)) { clean.width = o.width; clean.height = o.height; }
+  const project = text(o.project); if (project) clean.project = project;
   const pack = text(o.pack); const footage = text(o.footage);
   clean.type = ['jar', 'cartoon', 'bodycam', 'other'].includes(o.type) ? o.type : 'auto';
   if (pack) { clean.pack = pack; if (footage) clean.footage = footage; }
@@ -88,6 +91,12 @@ ipcMain.handle('balance', (_e, files) => {
   for (const k of ['mix', 'voice', 'music', 'clips']) { const f = text(files && files[k]); if (f) picked[k] = f; }
   if (!picked.mix && !picked.voice) return { ok: false, error: 'Add the full mix, or the voice with the music or clips.' };
   return guarded((signal, onStep) => balanceCheck(picked, {}, { signal, onStep }));
+});
+
+ipcMain.handle('compare', (_e, before, after) => {
+  const a = text(before); const b = text(after);
+  if (!a || !b) return { ok: false, error: 'Add both versions first.' };
+  return guarded((signal, onStep) => compareExports(a, b, { signal, onStep }));
 });
 
 const cleaned = new Set(); // files this run of the app made; only these can be shown
@@ -232,8 +241,10 @@ ipcMain.handle('find-index', () => plainly(async () => {
   indexing = mine;
   try {
     const r = await buildIndex(dir, eye, { signal: mine.signal, onStep: (t) => { if (win) win.webContents.send('find-step', t); } });
+    indexing = null;
     return { ...r, state: await finderState() };
   } catch (e) {
+    indexing = null;
     if (mine.signal.aborted) return { stopped: true, state: await finderState() };
     throw e;
   } finally { indexing = null; }

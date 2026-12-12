@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('coolkit', {
   pickFile: (kind) => ipcRenderer.invoke('pick-file', kind),
   pathOf: (file) => webUtils.getPathForFile(file),
   presubmit: (file, options) => ipcRenderer.invoke('presubmit', file, options),
+  compare: (a, b) => ipcRenderer.invoke('compare', a, b),
   balance: (files) => ipcRenderer.invoke('balance', files),
   clean: (file, strength) => ipcRenderer.invoke('clean', file, strength),
   showFile: (file) => ipcRenderer.invoke('show-file', file),

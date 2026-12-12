@@ -76,3 +76,5 @@ input[type=text]:focus-visible { outline: 3px solid var(--blue-deep); outline-of
 .hit img { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
 .hit .what { padding: 9px 11px 11px; font-size: 13px; } .hit b { display: block; word-break: break-word; } .hit p { margin: 2px 0 8px; color: var(--soft); }
 .hit button.plain { padding: 5px 11px; font-size: 12px; margin-right: 6px; }
+[hidden] { display: none !important; }
+.grid.three { grid-template-columns: repeat(3, 1fr); }
